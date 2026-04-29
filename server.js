@@ -19,6 +19,17 @@ const notificationService = require('./services/notificationService');
 const app = express();
 const server = http.createServer(app);
 
+// Enable address reuse
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[Server] Port ${PORT} is already in use. Retrying in 2 seconds...`);
+    setTimeout(() => {
+      server.close();
+      server.listen(PORT, '0.0.0.0');
+    }, 2000);
+  }
+});
+
 // ── Socket.io ─────────────────────────────────────────
 const io = new Server(server, {
   cors: {
@@ -109,49 +120,31 @@ const connectDB = async () => {
 const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
-  server.listen(PORT, () => {
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`[Server] PropCRM Backend running on http://localhost:${PORT}`);
     console.log(`[Server] Environment: ${process.env.NODE_ENV || 'development'}`);
   });
 });
 
 // Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('[Server] SIGTERM received. Shutting down gracefully...');
+const gracefulShutdown = () => {
+  console.log('[Server] Shutting down gracefully...');
   server.close(() => {
-    mongoose.connection.close();
-    process.exit(0);
+    console.log('[Server] HTTP server closed');
+    mongoose.connection.close(false, () => {
+      console.log('[Server] MongoDB connection closed');
+      process.exit(0);
+    });
   });
-});
+  
+  // Force shutdown after 10 seconds
+  setTimeout(() => {
+    console.error('[Server] Forced shutdown after timeout');
+    process.exit(1);
+  }, 10000);
+};
+
+process.on('SIGTERM', gracefulShutdown);
+process.on('SIGINT', gracefulShutdown);
 
 module.exports = app;
-// Updated on Wed Apr 29 23:02:36 PKT 2026
-// Updated on Wed Apr 29 23:02:38 PKT 2026
-// Updated on Wed Apr 29 23:02:39 PKT 2026
-// Updated on Wed Apr 29 23:02:41 PKT 2026
-// Updated on Wed Apr 29 23:02:42 PKT 2026
-// Updated on Wed Apr 29 23:02:43 PKT 2026
-// Updated on Wed Apr 29 23:02:44 PKT 2026
-// Updated on Wed Apr 29 23:02:46 PKT 2026
-// Updated on Wed Apr 29 23:02:47 PKT 2026
-// Updated on Wed Apr 29 23:02:48 PKT 2026
-// Updated on Wed Apr 29 23:02:50 PKT 2026
-// Updated on Wed Apr 29 23:02:51 PKT 2026
-// Updated on Wed Apr 29 23:02:52 PKT 2026
-// Updated on Wed Apr 29 23:02:54 PKT 2026
-// Updated on Wed Apr 29 23:02:55 PKT 2026
-// Updated on Wed Apr 29 23:02:56 PKT 2026
-// Updated on Wed Apr 29 23:02:58 PKT 2026
-// Updated on Wed Apr 29 23:02:59 PKT 2026
-// Updated on Wed Apr 29 23:03:00 PKT 2026
-// Updated on Wed Apr 29 23:03:02 PKT 2026
-// Updated on Wed Apr 29 23:03:03 PKT 2026
-// Updated on Wed Apr 29 23:03:05 PKT 2026
-// Updated on Wed Apr 29 23:03:06 PKT 2026
-// Updated on Wed Apr 29 23:03:07 PKT 2026
-// Updated on Wed Apr 29 23:03:09 PKT 2026
-// Updated on Wed Apr 29 23:03:11 PKT 2026
-// Updated on Wed Apr 29 23:03:12 PKT 2026
-// Updated on Wed Apr 29 23:03:14 PKT 2026
-// Updated on Wed Apr 29 23:03:15 PKT 2026
-// Updated on Wed Apr 29 23:03:16 PKT 2026
